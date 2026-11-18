@@ -262,7 +262,16 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          # 主程序名从 flutter/windows/CMakeLists.txt 的 BINARY_NAME 读取（二开改名为 gxlyhw）
+          bin_name=$(grep -oP 'set\(BINARY_NAME\s+"\K[^"]+' ../../flutter/windows/CMakeLists.txt)
+          if [ -z "$bin_name" ]; then bin_name=rustdesk; fi
+          if [ ! -f "../../rustdesk/$bin_name.exe" ]; then
+            echo "ERROR: ../../rustdesk/$bin_name.exe 不存在，payload 目录内容："
+            ls -l ../../rustdesk/
+            exit 1
+          fi
+          echo "Launcher executable: $bin_name.exe"
+          python3 ./generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/$bin_name.exe"
           popd
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/rustdesk-${{ env.VERSION }}-x64.exe
